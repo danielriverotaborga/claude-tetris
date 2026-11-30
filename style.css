@@ -168,6 +168,12 @@ kbd {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  min-width: 260px;
+  padding: 24px;
+  background: var(--bg); /* fondo propio: legible en cualquier tema */
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
 }
 
 #overlay-title {
@@ -183,8 +189,9 @@ kbd {
   color: var(--accent);
 }
 
+#resume-btn,
 #restart-btn {
-  margin-top: 8px;
+  min-width: 180px;
   background: var(--accent);
   color: var(--on-accent);
   border: none;
@@ -197,8 +204,57 @@ kbd {
   transition: background 0.15s;
 }
 
+#resume-btn:hover,
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Menú de pausa ---- */
+.overlay [hidden] {
+  display: none;
+}
+
+#pause-menu:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#controls-btn,
+#start-level {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#controls-btn {
+  min-width: 180px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.start-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+#start-level {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+#start-level-hint {
+  margin-top: -6px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* ---- Selector de tema ---- */
