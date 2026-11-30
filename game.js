@@ -59,6 +59,11 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseMenu = document.getElementById('pause-menu');
+const controlsBtn = document.getElementById('controls-btn');
+const controlsList = document.getElementById('controls-list');
+const startLevelSelect = document.getElementById('start-level');
 const themeToggle = document.getElementById('theme-toggle');
 const themeText = document.getElementById('theme-text');
 
@@ -67,6 +72,13 @@ let gridColor = '#22222e';
 let highlightColor = 'rgba(255,255,255,0.12)';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, rewardPending;
+let startLevel; // nivel inicial de la partida en curso
+let blockRepeat; // ignora las teclas que seguían pulsadas al cerrar el overlay
+
+// ms entre caídas para un nivel dado
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -143,8 +155,8 @@ function clearLines() {
     if (cleared === 4) rewardPending = true; // Tetris
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = Math.max(startLevel, Math.floor(lines / 10) + 1);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -267,21 +279,43 @@ function endGame() {
   draw();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  setPauseOptions(false);
   overlay.classList.remove('hidden');
+}
+
+function showControls(open) {
+  controlsList.hidden = !open;
+  controlsBtn.setAttribute('aria-expanded', String(open));
+}
+
+// opciones que solo aplican en pausa, no en game over
+function setPauseOptions(visible) {
+  resumeBtn.hidden = !visible;
+  pauseMenu.hidden = !visible;
+  showControls(false);
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+  document.activeElement?.blur(); // que Space/Enter no pulsen controles durante la partida
+  blockRepeat = true;
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
-    overlay.classList.add('hidden');
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    setPauseOptions(true);
     overlay.classList.remove('hidden');
+    // foco en la caja: Tab entra en el menú y Space/Enter no pulsan nada
+    overlay.firstElementChild.focus();
   }
 }
 
@@ -307,28 +341,36 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  startLevel = Number(startLevelSelect.value);
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   rewardPending = false;
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
-  restartBtn.blur(); // que Space no vuelva a pulsar el botón durante la partida
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  // evita el scroll de la página sin bloquear atajos del navegador ni el botón enfocado
-  const scrolls = e.code.startsWith('Arrow') || (e.code === 'Space' && e.target !== restartBtn);
-  if (scrolls && !e.altKey && !e.ctrlKey && !e.metaKey) e.preventDefault();
-  if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
+  // evita el scroll de la página sin bloquear atajos del navegador ni los controles del overlay
+  const owner = e.code === 'Space' ? 'button, select' : 'select'; // quién usa la tecla
+  const onMenuControl = (paused || gameOver) && e.target.closest?.(owner);
+  const scrolls = e.code.startsWith('Arrow') || e.code === 'Space';
+  const modified = e.altKey || e.ctrlKey || e.metaKey;
+  if (scrolls && !onMenuControl && !modified) e.preventDefault();
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat && !modified) togglePause();
+    return;
+  }
   if (paused || gameOver) return;
+  if (!e.repeat) blockRepeat = false;
+  else if (blockRepeat) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -351,6 +393,8 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+controlsBtn.addEventListener('click', () => showControls(controlsList.hidden));
 
 // Tema: oscuro por defecto; el interruptor cambia a claro
 function applyTheme(theme) {
