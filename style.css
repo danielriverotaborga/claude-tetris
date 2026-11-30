@@ -88,7 +88,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   padding-top: 4px;
 }
 
@@ -241,4 +241,77 @@ kbd {
 
 #theme-toggle[aria-pressed="true"] .switch::after {
   transform: translateX(16px);
+}
+
+/* ---- Selector de skin ---- */
+#skin-select {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 3px 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---- Skins (retro es el estilo base) ----
+   Van después de los temas para poder sobrescribir sus variables. */
+
+/* Neon: canvas negro en ambos temas */
+:root[data-skin="neon"] {
+  --canvas-bg: #000000;
+  --grid: #14141f;
+}
+
+:root[data-skin="neon"]:not([data-theme="light"]) {
+  --bg: #05050a;
+  --accent: #00f0ff;
+  --accent-hover: #8af8ff;
+  --border: #00f0ff;
+  --shadow: rgba(0, 240, 255, 0.35);
+}
+
+:root[data-skin="neon"] .title {
+  text-shadow: 0 0 12px var(--accent);
+}
+
+/* Pastel: colores suaves y esquinas redondeadas */
+:root[data-skin="pastel"] {
+  --bg: #231f30;
+  --accent: #c9b6ec;
+  --accent-hover: #ddd0f7;
+  --canvas-bg: #2e293d;
+  --border: #4a4261;
+  --label: #8d83a8;
+  --grid: #383249;
+  --highlight: rgba(255, 255, 255, 0.45);
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf1f6;
+  --accent: #8a63b8;
+  --accent-hover: #a07acc;
+  --canvas-bg: #fffafc;
+  --border: #e6cfdc;
+  --label: #8a6f85;
+  --grid: #f3e4ec;
+  --highlight: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas, #skin-select) {
+  border-radius: 12px;
+}
+
+/* Pixel art: bordes rectos y tipografía monoespaciada */
+:root[data-skin="pixel"] :is(#board, #next-canvas, #skin-select, kbd) {
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] #board {
+  box-shadow: 8px 8px 0 var(--shadow);
+}
+
+:root[data-skin="pixel"] :is(.title, .label, #skin-select) {
+  font-family: 'Courier New', Courier, monospace;
 }
