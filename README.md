@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -47,6 +48,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio**: la partida no arranca hasta pulsar **Jugar**.
+- **Récords locales**: top 5 de puntuaciones, mejor combo y máximo de líneas (ver [Récords](#récords)).
 
 ---
 
@@ -93,6 +96,22 @@ Después abre `http://localhost:8000` en el navegador.
 
 El interruptor **THEME** del panel lateral alterna entre tema oscuro (por defecto) y claro con el ratón. La elección no se guarda entre sesiones.
 
+En la pantalla de inicio y mientras se escribe el nombre de un récord, las teclas del juego no hacen nada. `Enter` en ese campo guarda el nombre.
+
+---
+
+## Récords
+
+Se guardan en el `localStorage` del navegador (clave `tetris-records`) y se muestran en la pantalla de inicio y en el overlay de **Game Over**.
+
+- **Top 5** por puntuación, con nombre (máx. 12 caracteres), líneas, mejor combo de esa partida y fecha. A igualdad de puntos queda delante el más antiguo; una partida de 0 puntos no entra.
+- **Combo**: número de bloqueos de pieza consecutivos que limpian líneas. No afecta a la puntuación.
+- **Mejor combo** y **máximo de líneas** históricos: cuentan todas las partidas terminadas, entren o no en el top.
+- Si la puntuación entra en el top, su fila se resalta y se pide el nombre. El récord se guarda en ese mismo momento como `Anónimo`, así que no se pierde; **Guardar** o **Reiniciar** le ponen el nombre escrito.
+- **Resetear récords** borra todo, previa confirmación.
+
+Los datos corruptos se descartan. Si `localStorage` no está disponible, los récords duran hasta cerrar la pestaña.
+
 ---
 
 ## Cómo funciona
@@ -105,7 +124,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** y **GAME OVER**, y otro para la pantalla de inicio.
 
 ### 2. `style.css`
 
@@ -128,6 +147,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga → pantalla de inicio (récords) → botón Jugar
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -143,7 +164,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, se guardan los récords y se muestra el overlay de **Game Over**.
 
 ---
 
@@ -165,7 +186,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark/light theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~600 líneas)
 └── README.md
 ```
 
@@ -185,6 +206,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `HOLLOW_CHANCE`    | Probabilidad de la pieza 3×3 hueca       | `0.03`                |
 | `LINE_SCORES`      | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval`     | Velocidad inicial de caída en ms         | `1000`                |
+| `MAX_RECORDS`      | Puestos de la tabla de récords           | `5`                   |
+| `MAX_NAME_LENGTH`  | Largo del nombre (igual que `maxlength`) | `12`                  |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
